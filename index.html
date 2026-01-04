@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CinePick | Ultimate Edition Pro</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --accent: #ffcc00;
+            --text: #ffffff;
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 50% -20%, #2c2510 0%, #0a0a0a 80%);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding-bottom: 120px; }
+
+        .header { text-align: center; padding: 20px 0; }
+        .header h1 {
+            font-size: clamp(2.5rem, 6vw, 3.5rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            background: linear-gradient(to bottom, var(--accent), #b38f00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls-top {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .switch-container {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .switch-container:hover { border-color: var(--accent); }
+        .switch-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-right: 10px; color: #888; }
+        .switch-active { color: var(--accent); }
+
+        .genre-menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+        }
+
+        .genre-btn {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--glass-border);
+            color: #888;
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            transition: 0.3s;
+        }
+
+        .genre-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+        .series-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .series-card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .series-card.shuffling { background: rgba(255, 204, 0, 0.2); border-color: var(--accent); transform: scale(1.05); }
+        .series-card.highlight { border-color: var(--accent); box-shadow: 0 0 30px rgba(255,204,0,0.3); z-index: 2; }
+
+        .emoji-box { font-size: 45px; margin-bottom: 10px; }
+        .series-title { font-size: 1rem; font-weight: 800; min-height: 2.8rem; display: flex; align-items: center; justify-content: center; }
+
+        .btn-pick {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-pick:hover { background: var(--accent); color: #000; }
+
+        .result-display {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(255, 204, 0, 0.15);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 900;
+            color: var(--accent);
+            display: none;
+            border-left: 3px solid var(--accent);
+            animation: pop 0.3s ease;
+        }
+
+        @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .dice-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 204, 0, 0.4);
+            border: none;
+            z-index: 1000;
+            transition: 0.3s;
+        }
+        .dice-float:active { transform: scale(0.9) rotate(90deg); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="header">
+        <h1>CinePick</h1>
+    </header>
+
+    <div class="controls-top">
+        <div class="switch-container" onclick="toggleAnim()">
+            <span id="animLabel" class="switch-label">Animación: <span class="switch-active">ON</span></span>
+            <span id="animIcon">🎬</span>
+        </div>
+    </div>
+
+    <nav class="genre-menu">
+        <button class="genre-btn active" data-genre="all" onclick="filterGenre('all', this)">Todos</button>
+        <button class="genre-btn" data-genre="comedy" onclick="filterGenre('comedy', this)">Comedia</button>
+        <button class="genre-btn" data-genre="drama" onclick="filterGenre('drama', this)">Drama</button>
+        <button class="genre-btn" data-genre="action" onclick="filterGenre('action', this)">Acción & Sci-Fi</button>
+        <button class="genre-btn" data-genre="anim" onclick="filterGenre('anim', this)">Animación Adultos</button>
+        <button class="genre-btn" data-genre="kids" onclick="filterGenre('kids', this)">Infantil</button>
+    </nav>
+
+    <div class="series-grid" id="mainGrid"></div>
+</div>
+
+<button class="dice-float" onclick="rollTheDice()">🎲</button>
+
+<script>
+    const seriesData = [
+        // COMEDIA (Mantenidas)
+        { id: 'abbott', genre: 'comedy', name: "Abbott Elementary", emoji: "🏫", seasons: [13, 22, 14, 22] },
+        { id: 'brooklyn99', genre: 'comedy', name: "Brooklyn 9-9", emoji: "🚓", seasons: [22, 23, 23, 22, 22, 18, 13, 10] },
+        { id: 'friends', genre: 'comedy', name: "Friends", emoji: "☕", seasons: [24, 24, 25, 24, 24, 25, 24, 24, 24, 18] },
+        { id: 'theOffice', genre: 'comedy', name: "The Office", emoji: "📄", seasons: [6, 22, 25, 19, 28, 26, 24, 24, 23] },
+        { id: 'modernFamily', genre: 'comedy', name: "Modern Family", emoji: "🏠", seasons: [24, 24, 24, 24, 24, 24, 24, 22, 22, 18, 18] },
+        { id: 'bbt', genre: 'comedy', name: "Big Bang Theory", emoji: "⚛️", seasons: [17, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24] },
+        { id: 'himym', genre: 'comedy', name: "How I Met Your Mother", emoji: "☂️", seasons: [22, 22, 22, 24, 24, 24, 24, 24, 24] },
+        { id: 'seinfeld', genre: 'comedy', name: "Seinfeld", emoji: "🎙️", seasons: [5, 12, 22, 24, 22, 24, 24, 22, 24] },
+
+        // DRAMA (Mantenidas)
+        { id: 'greys', genre: 'drama', name: "Grey's Anatomy", emoji: "🩺", seasons: [9, 27, 25, 17, 24, 24, 22, 24, 24, 24, 25, 24, 24, 24, 25, 21, 17, 20, 20, 10, 18] },
+        { id: 'breaking', genre: 'drama', name: "Breaking Bad", emoji: "⚗️", seasons: [7, 13, 13, 13, 16] },
+        { id: 'succession', genre: 'drama', name: "Succession", emoji: "💰", seasons: [10, 10, 10, 10] },
+        { id: 'thecrown', genre: 'drama', name: "The Crown", emoji: "👑", seasons: [10, 10, 10, 10, 10, 10] },
+        { id: 'bettercall', genre: 'drama', name: "Better Call Saul", emoji: "⚖️", seasons: [10, 10, 10, 10, 10, 13] },
+
+        // ACCION / SCI-FI (Mantenidas + Nuevas)
+        { id: 'stranger', genre: 'action', name: "Stranger Things", emoji: "🚲", seasons: [8, 9, 8, 9, 8] },
+        { id: 'mando', genre: 'action', name: "The Mandalorian", emoji: "🌌", seasons: [8, 8, 8] },
+        { id: 'theboys', genre: 'action', name: "The Boys", emoji: "🦸", seasons: [8, 8, 8, 8] },
+        { id: 'lucifer', genre: 'action', name: "Lucifer", emoji: "🍷", seasons: [13, 18, 26, 10, 16, 10] },
+        { id: 'lastofus', genre: 'action', name: "The Last of Us", emoji: "🍄", seasons: [9] },
+        { id: 'blackmirror', genre: 'action', name: "Black Mirror", emoji: "📱", seasons: [3, 4, 6, 6, 3, 5] },
+
+        // ANIMACIÓN ADULTOS (Mantenidas)
+        { id: 'rickmorty', genre: 'anim', name: "Rick & Morty", emoji: "🧪", seasons: [11, 10, 10, 10, 10, 10, 10] },
+        { id: 'simpsons', genre: 'anim', name: "Los Simpson", emoji: "🍩", seasons: [13, 22, 24, 22, 22, 25, 25, 25, 25, 23, 22, 21, 22, 21, 22, 21, 22, 22, 20, 21, 23, 22, 22, 22, 22, 22, 22, 22, 21, 23, 22, 22, 22, 22, 18] },
+        { id: 'southpark', genre: 'anim', name: "South Park", emoji: "🏔️", seasons: [13, 18, 17, 17, 14, 17, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 10, 10, 10, 10, 10, 10, 6, 2, 6, 6] },
+        { id: 'bojack', genre: 'anim', name: "BoJack Horseman", emoji: "🐴", seasons: [12, 12, 12, 12, 12, 16] },
+        { id: 'familyguy', genre: 'anim', name: "Family Guy", emoji: "📺", seasons: [7, 21, 22, 30, 18, 21, 25, 16, 18, 15, 22, 21, 18, 18, 20, 20, 20, 20, 20, 20, 20, 15] },
+
+        // INFANTIL (Nuevas)
+        { id: 'bluey', genre: 'kids', name: "Bluey", emoji: "🐶", seasons: [52, 52, 50] },
+        { id: 'phineas', genre: 'kids', name: "Phineas y Ferb", emoji: "🔧", seasons: [26, 38, 35, 48] },
+        { id: 'gravity', genre: 'kids', name: "Gravity Falls", emoji: "🌲", seasons: [20, 20] },
+        { id: 'adventure', genre: 'kids', name: "Hora de Aventura", emoji: "🗡️", seasons: [26, 26, 26, 26, 26, 21, 39, 14, 14, 13] },
+        { id: 'gumball', genre: 'kids', name: "El Mundo de Gumball", emoji: "🐱", seasons: [36, 40, 40, 40, 40, 44] },
+        { id: 'bobesponja', genre: 'kids', name: "Bob Esponja", emoji: "🧽", seasons: [20, 20, 20, 18, 20, 26, 26, 26, 26, 11, 26, 26, 13] },
+        { id: 'paws', genre: 'kids', name: "Paw Patrol", emoji: "🐾", seasons: [26, 26, 26, 26, 26, 26, 26, 24, 24, 22] },
+        { id: 'peppa', genre: 'kids', name: "Peppa Pig", emoji: "🐷", seasons: [52, 52, 52, 52, 52, 52, 52, 52] }
+    ];
+
+    let currentFilter = 'all';
+    let animEnabled = true;
+
+    function toggleAnim() {
+        animEnabled = !animEnabled;
+        const label = document.getElementById('animLabel');
+        const icon = document.getElementById('animIcon');
+        label.innerHTML = animEnabled ? 'Animación: <span class="switch-active">ON</span>' : 'Animación: <span style="color:#888">OFF</span>';
+        icon.innerHTML = animEnabled ? '🎬' : '⚡';
+    }
+
+    function renderSeries(filter = 'all') {
+        currentFilter = filter;
+        const grid = document.getElementById('mainGrid');
+        grid.innerHTML = '';
+        const filtered = filter === 'all' ? seriesData : seriesData.filter(s => s.genre === filter);
+        filtered.sort((a, b) => a.name.localeCompare(b.name)).forEach(s => {
+            grid.innerHTML += `
+                <div class="series-card" id="card-${s.id}">
+                    <div class="emoji-box">${s.emoji}</div>
+                    <div class="series-title">${s.name}</div>
+                    <div id="res-${s.id}" class="result-display"></div>
+                    <button class="btn-pick" onclick="pick('${s.id}')">Elegir</button>
+                </div>
+            `;
+        });
+    }
+
+    function filterGenre(genre, btn) {
+        document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderSeries(genre);
+    }
+
+    function pick(id) {
+        document.querySelectorAll('.result-display').forEach(res => res.style.display = 'none');
+        document.querySelectorAll('.series-card').forEach(c => c.classList.remove('highlight', 'shuffling'));
+        
+        const s = seriesData.find(item => item.id === id);
+        const randomSIdx = Math.floor(Math.random() * s.seasons.length);
+        const randomE = Math.floor(Math.random() * s.seasons[randomSIdx]) + 1;
+        
+        const resDiv = document.getElementById(`res-${id}`);
+        const card = document.getElementById(`card-${id}`);
+        
+        resDiv.innerHTML = `<span style="color:rgba(255,255,255,0.5);font-size:0.7rem;display:block;">A VER:</span> T${randomSIdx + 1} — E${randomE}`;
+        resDiv.style.display = 'block';
+        card.classList.add('highlight');
+    }
+
+    function rollTheDice() {
+        const pool = currentFilter === 'all' ? seriesData : seriesData.filter(s => s.genre === currentFilter);
+        if (pool.length === 0) return;
+
+        if (!animEnabled) {
+            const final = pool[Math.floor(Math.random() * pool.length)];
+            document.getElementById(`card-${final.id}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+            pick(final.id);
+            return;
+        }
+
+        let iterations = 0;
+        const interval = setInterval(() => {
+            document.querySelectorAll('.series-card').forEach(c => c.classList.remove('shuffling'));
+            const tempIdx = Math.floor(Math.random() * pool.length);
+            document.getElementById(`card-${pool[tempIdx].id}`).classList.add('shuffling');
+            
+            if (++iterations > 12) {
+                clearInterval(interval);
+                const final = pool[Math.floor(Math.random() * pool.length)];
+                document.getElementById(`card-${final.id}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => pick(final.id), 400);
+            }
+        }, 100);
+    }
+
+    renderSeries();
+</script>
+</body>
+</html>
